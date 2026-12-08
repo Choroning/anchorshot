@@ -175,6 +175,32 @@ WM_READERS = [
 ]
 
 
+def dwtdct_bits(bgr: np.ndarray, lengths, scale: int = 36, block: int = 4) -> dict[int, np.ndarray]:
+    """imwatermark EmbedMaxDct.decode(dwtDct)와 같은 비트를 낸다.
+
+    라이브러리는 판독기마다 같은 변환을 다시 하고 4×4 블록을 파이썬 반복문으로 돌아 1,200만 화소에 판독기 하나 약 1.6초가 걸렸다.
+    블록 판정(첫 칸을 뺀 최댓값 절댓값의 나머지)은 길이와 무관하므로 한 번 계산해 길이별로 평균만 다르게 낸다.
+    """
+    import cv2
+    import pywt
+    row, col = bgr.shape[:2]
+    yuv = cv2.cvtColor(bgr, cv2.COLOR_BGR2YUV)
+    ca1, _ = pywt.dwt2(yuv[:row // 4 * 4, :col // 4 * 4, 1], "haar")   # 기본 scales=[0,36,36]이라 U 채널만 판독한다
+    r, c = ca1.shape[0] // block, ca1.shape[1] // block
+    blocks = ca1[:r * block, :c * block].reshape(r, block, c, block).swapaxes(1, 2).reshape(r * c, block * block)
+    pos = np.argmax(np.abs(blocks[:, 1:]), axis=1) + 1
+    val = np.abs(blocks[np.arange(len(blocks)), pos])
+    score = ((val % scale) > 0.5 * scale).astype(np.float64)
+    idx = np.arange(len(score))
+    out = {}
+    for n in set(lengths):
+        k = idx % n
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mean = np.bincount(k, weights=score, minlength=n) / np.bincount(k, minlength=n)
+        out[n] = mean * 255 > 127
+    return out
+
+
 def read_open_watermark(img: Image.Image) -> dict[str, Any]:
     if WatermarkDecoder is None:
         return {"checked": False, "reason": "invisible-watermark 미설치"}
@@ -182,16 +208,13 @@ def read_open_watermark(img: Image.Image) -> dict[str, Any]:
     if w * h > 16_000_000 or min(w, h) < 256:
         return {"checked": False, "reason": "크기가 판독 범위를 벗어남"}
     bgr = np.array(img.convert("RGB"))[:, :, ::-1].copy()
+    bits = dwtdct_bits(bgr, [r[2] for r in WM_READERS])
     for name, kind, length, expect, min_match in WM_READERS:
-        try:
-            got = WatermarkDecoder(kind, length).decode(bgr, "dwtDct")
-        except Exception:
-            continue
         if kind == "bits":
-            match = sum(int(a) == b for a, b in zip(got, expect))
+            match = sum(int(a) == b for a, b in zip(bits[length], expect))
             if match >= min_match:
                 return {"checked": True, "found": name, "match": f"{match}/{length}"}
-        elif got == expect:
+        elif bytes(np.packbits(bits[length])[:length // 8]) == expect:
             return {"checked": True, "found": name}
     return {"checked": True, "found": None}
 

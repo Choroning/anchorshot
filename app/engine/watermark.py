@@ -56,17 +56,15 @@ def read(img: Image.Image) -> dict:
     w, h = img.size
     if w * h > MAX_PIXELS or min(w, h) < 256:
         return {"checked": False, "found": None, "readers": names}
+    from anchorshot3.provenance import dwtdct_bits   # 라이브러리와 같은 비트를 한 번의 변환으로 낸다(속도)
     bgr = np.array(img.convert("RGB"))[:, :, ::-1].copy()
+    bits = dwtdct_bits(bgr, [r.length for r in READERS])
     for r in READERS:
-        try:
-            got = WatermarkDecoder(r.kind, r.length).decode(bgr, "dwtDct")
-        except Exception:
-            continue
         if r.kind == "bits":
-            match = sum(int(a) == b for a, b in zip(got, r.expect))
+            match = sum(int(a) == b for a, b in zip(bits[r.length], r.expect))
             if match >= r.min_match:
                 return {"checked": True, "found": r.name, "match": f"{match}/{r.length}", "readers": names}
-        elif got == r.expect:
+        elif bytes(np.packbits(bits[r.length])[:r.length // 8]) == r.expect:
             return {"checked": True, "found": r.name, "readers": names}
     return {"checked": True, "found": None, "readers": names}
 
