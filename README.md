@@ -46,7 +46,7 @@ This repository contains the source code of AnchorShot, a team-based term projec
 
 ### Course Overview
 
-A course oriented toward lean software engineering for startups that covers lean startup, business models, agile processes, and AI-based software engineering, with a team term project. AnchorShot is the service that Team 21 (A를 가져가) built for this term project.
+A course oriented toward lean software engineering for startups that covers lean startup, business models, agile processes, and AI-based software engineering, with a team term project. AnchorShot is the service built for this term project by Team 21, A를 가져가.
 
 <br><a name="prerequisites"></a>
 ## ✅ Prerequisites
