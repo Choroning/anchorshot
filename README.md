@@ -3,6 +3,8 @@
 ![Last Commit](https://img.shields.io/github/last-commit/Choroning/anchorshot)
 ![Languages](https://img.shields.io/github/languages/top/Choroning/anchorshot)
 
+![The AnchorShot desk rating a composite tip photo as dangerous](docs/images/desk_demo.jpg)
+
 This repository contains the source code of AnchorShot, a team-based term project for the Software Engineering course.
 
 *Author: Team 21, A를 가져가 (심병수, 박철원)*
@@ -114,7 +116,7 @@ anchorshot
 ├── anchorshot3         Five-stage verdict engine and command line tool
 ├── app                 FastAPI web app (tip links, desk, original requests, public verification, ledger)
 ├── web                 Pages and static files of the web app
-├── docs                Design, accuracy measurements, and a sample report
+├── docs                Design, accuracy measurements, a sample report, and README images
 ├── scripts             Demo data loader and evaluation scripts
 ├── tests               Engine tests
 ├── tests_app           Web app tests

@@ -3,6 +3,8 @@
 ![Last Commit](https://img.shields.io/github/last-commit/Choroning/anchorshot)
 ![Languages](https://img.shields.io/github/languages/top/Choroning/anchorshot)
 
+![합성 제보 사진을 위험으로 판정한 앵커샷 데스크](docs/images/desk_demo.jpg)
+
 이 레포지토리는 소프트웨어공학 과목의 팀 단위 텀 프로젝트인 앵커샷의 소스 코드를 담고 있습니다.
 
 *작성자: 21팀 A를 가져가 (심병수, 박철원)*
@@ -114,7 +116,7 @@ anchorshot
 ├── anchorshot3         Five-stage verdict engine and command line tool
 ├── app                 FastAPI web app (tip links, desk, original requests, public verification, ledger)
 ├── web                 Pages and static files of the web app
-├── docs                Design, accuracy measurements, and a sample report
+├── docs                Design, accuracy measurements, a sample report, and README images
 ├── scripts             Demo data loader and evaluation scripts
 ├── tests               Engine tests
 ├── tests_app           Web app tests
