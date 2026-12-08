@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원본 확인 증명 · 앵커샷</title>
+<link rel="icon" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/ol.css">
+<style>
+  .top { display: flex; align-items: center; justify-content: space-between; max-width: 1040px; margin: 0 auto; padding: 22px 24px; }
+  .top a { text-decoration: none; } .top nav a { font-size: 14px; color: var(--sub); font-weight: 600; margin-left: 18px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 6px 24px 70px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; }
+  .ph { padding: 10px; }
+  .ph img { width: 100%; border-radius: 4px; background: #1B232D; }
+  .ph .priv { aspect-ratio: 4/3; background: var(--white); border-radius: 4px; display: grid; place-items: center; color: var(--sub); text-align: center; padding: 24px; }
+  .badge { display: inline-flex; align-items: center; gap: 10px; background: var(--green-bg); color: var(--green-ink); font-weight: 800; border-radius: 999px; padding: 6px 14px 6px 8px; }
+  .badge .mark { width: 26px; height: 26px; }
+  .badge.no { background: var(--gray-bg); color: var(--sub); }
+  h1 { font-size: 30px; margin-top: 14px; letter-spacing: -0.03em; }
+  .sub { color: var(--sub); margin-top: 6px; }
+  .checks { margin-top: 24px; border-top: 1px solid var(--line); }
+  .ck { display: grid; grid-template-columns: 22px 130px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .ck .lb { color: var(--sub); }
+  .proof { margin-top: 26px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px; display: grid; gap: 10px; font-size: 13.5px; }
+  .proof h3 { font-size: 16px; }
+  .proof .row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+  .proof .row span:first-child { color: var(--sub); }
+  .dl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .embed { margin-top: 22px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top"><a href="/" id="logo"></a><nav><a href="/verify">다른 사진 확인</a></nav></header>
+<main id="m"><p>불러오는 중…</p></main>
+<script src="/static/js/common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#logo").innerHTML = OL.logo();
+const pid = location.pathname.split("/")[2];
+OL.api(`/api/cert/${pid}`).then((c) => {
+  const ok = c.published && c.verdict === "verified";
+  const led = c.ledger || {};
+  const anchored = led.ots === "submitted" || led.ots === "confirmed";
+  $("#m").innerHTML = `
+    <div class="ph vf ${ok ? "" : "v-none"}"><span class="vf-b"></span>${c.preview ? `<img src="${c.preview}" alt="보도된 제보 사진">` : `<div class="priv">언론사가 아직 공개하지 않은 제보입니다.<br>접수 기록과 박제 증명만 공개됩니다.</div>`}</div>
+    <div>
+      <span class="badge ${ok ? "" : "no"}">${OL.mark(ok ? "pass" : "none")}${ok ? "원본 확인" : "원본 확인 전"}</span>
+      <h1>${ok ? "언론사가 원본으로 확인한 제보 사진입니다" : "앵커샷 접수 기록"}</h1>
+      <p class="sub">${c.title ? OL.esc(c.title) + " · " : ""}#${c.code} · ${OL.dateTime(c.received_at)} 접수</p>
+      ${c.checks ? `<div class="checks">${c.checks.map((k) => `<div class="ck">${OL.mark(k.status)}<span class="lb">${OL.esc(k.label)}</span><span>${OL.esc(k.title)}</span></div>`).join("")}</div>` : ""}
+      <div class="proof">
+        <h3>누구나 직접 검증할 수 있는 증명</h3>
+        <div class="row"><span>원본 지문</span><span class="hash">${c.sha256}</span></div>
+        <div class="row"><span>해시 체인</span><span>#${led.seq} <span class="hash">${(led.entry_hash || "").slice(0, 32)}…</span></span></div>
+        <div class="row"><span>외부 박제</span><span>${anchored ? "OpenTimestamps 경유 비트코인 블록체인" : "체인 기록 완료"}</span></div>
+        <div class="row"><span>보관 원본</span><span>${!c.integrity ? "-" : c.integrity.ok ? "접수 기록과 같음 (접수 뒤 변경 없음)" : "접수 기록과 다름"}</span></div>
+        <div class="dl">${c.published ? `<a class="btn btn-ghost btn-sm" href="/files/${c.code}/entry.json">접수 기록 받기</a>${anchored ? `<a class="btn btn-ghost btn-sm" href="/files/${c.code}/proof.ots">박제 증명(.ots) 받기</a>` : ""}` : ""}<a class="btn btn-ghost btn-sm" href="/api/ledger/verify" target="_blank">체인 무결성 확인</a></div>
+        <p style="color:var(--mute);font-size:12.5px">접수 기록 파일과 .ots 파일을 공식 OpenTimestamps 도구(opentimestamps.org)에 넣으면 앵커샷을 거치지 않고도 접수 시각을 검증할 수 있습니다.</p>
+      </div>
+      ${ok ? `<div class="embed"><img src="/badge/${c.public_id}.svg" alt="원본 확인 배지" style="height:36px"></div>` : ""}
+    </div>`;
+}).catch((e) => { $("#m").innerHTML = `<p>${OL.esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

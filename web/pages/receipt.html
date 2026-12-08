@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141B24">
+<title>접수증 · 앵커샷</title>
+<link rel="icon" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/ol.css">
+<style>
+  .wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--white); }
+  .hd { background: var(--ink); color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #AEB8C4; }
+  .hd .logo { font-size: 15px; color: #fff; } .hd .logo svg { width: 24px; height: 24px; } .hd .logo .en { display: none; }
+  .top { padding: 34px 22px 8px; text-align: center; }
+  .seal { width: 88px; height: 88px; margin: 6px auto 22px; display: grid; place-items: center; }
+  .seal .in { width: 64px; height: 64px; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
+  .seal svg { width: 32px; height: 32px; }
+  .top h1 { font-size: 24px; }
+  .top p { color: var(--sub); margin-top: 6px; }
+  .code { display: inline-block; margin-top: 14px; font-weight: 800; font-size: 15px; background: var(--paper); border-radius: 8px; padding: 6px 12px; }
+  .alert { margin: 16px 20px 0; border-radius: 14px; padding: 16px; }
+  .alert.req { background: var(--amber-bg); color: #6B3F00; }
+  .alert.req p { font-size: 14px; margin: 4px 0 12px; color: var(--amber-ink); }
+  .alert.pub { background: var(--green-bg); color: var(--green-ink); font-size: 14px; }
+  .rows { margin: 22px 20px 0; border-top: 1px solid var(--line); }
+  .r { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .r b { display: block; font-size: 15px; } .r p { font-size: 13.5px; color: var(--sub); margin-top: 2px; }
+  .r .hash { color: var(--text); margin-top: 6px; display: block; }
+  .note { margin: 22px 20px; display: grid; gap: 12px; }
+  .foot { margin: 18px 20px 34px; display: grid; gap: 10px; }
+  .fine { font-size: 12.5px; color: var(--mute); line-height: 1.55; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd"><span id="logo"></span><span>한빛일보 제보</span></header>
+  <section class="top">
+    <div class="seal vf"><span class="vf-b"></span><span class="in"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <h1>제보가 접수됐습니다</h1>
+    <p id="sub">보내 주신 원본이 기록됐습니다.</p>
+    <span class="code" id="code">접수번호</span>
+  </section>
+  <div id="alerts"></div>
+  <section class="rows" id="rows"></section>
+  <section class="note" id="note" hidden>
+    <label class="field"><span>무엇을 보셨나요? (선택)</span><textarea class="input" id="desc" placeholder="언제, 어디서, 무엇을 봤는지 적어 주시면 확인이 빨라집니다"></textarea></label>
+    <label class="field"><span>연락처 (선택)</span><input class="input" id="contact" placeholder="원본 요청이나 사례 안내에만 씁니다"></label>
+    <button class="btn btn-primary btn-lg" id="save">설명 보내기</button>
+  </section>
+  <section class="foot">
+    <button class="btn btn-ghost" id="copy">이 접수증 주소 복사</button>
+    <p class="fine">이 주소를 저장해 두면 처리 상황과 기자의 원본 요청을 여기서 확인할 수 있습니다. 접수 기록에는 사진 자체가 아니라 원본 지문만 남으므로, 지문으로 원본 여부를 누구나 대조할 수 있습니다.</p>
+  </section>
+</div>
+<script src="/static/js/common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#logo").innerHTML = OL.logo(false);
+const token = location.pathname.split("/")[2];
+const isNew = new URLSearchParams(location.search).get("new") === "1";
+let noteShown = false;
+
+async function load() {
+  const r = await OL.api(`/api/receipt/${token}`);
+  $("#code").textContent = `접수번호 ${r.code}`;
+  $("#sub").textContent = `${OL.dateTime(r.received_at)} · ${r.method === "live" ? "제보 링크에서 직접 촬영" : "원본 파일 업로드"}`;
+  let a = "";
+  if (r.request) a += `<div class="alert req"><b>기자가 원본을 요청했습니다</b><p>${OL.esc(r.request.message)}</p><a class="btn btn-primary btn-block" href="${r.request.path}">원본 다시 보내기</a></div>`;
+  if (r.published) a += `<div class="alert pub"><b>제보 사진이 보도에 쓰였습니다.</b> <a href="/v/${r.public_id}">원본 확인 증명 보기</a></div>`;
+  $("#alerts").innerHTML = a;
+  const led = r.ledger || {};
+  const ots = led.ots === "submitted" || led.ots === "confirmed";
+  $("#rows").innerHTML = `
+    <div class="r">${OL.mark("pass")}<div><b>원본 지문 기록</b><p>받은 파일 그대로의 SHA-256 지문입니다.</p><span class="hash">${r.sha256}</span></div></div>
+    <div class="r">${OL.mark("pass")}<div><b>접수 기록 해시 체인 #${led.seq ?? "-"}</b><p>앞선 접수 기록과 연결해 변경 여부를 검사합니다.</p></div></div>
+    <div class="r">${OL.mark(ots ? "pass" : "none")}<div><b>${led.ots === "disabled" ? "외부 타임스탬프 제출 꺼짐" : ots ? "비트코인 타임스탬프 제출 완료" : "비트코인 타임스탬프 제출 대기"}</b><p>${led.ots === "disabled" ? "이 시제품은 사진이나 접수 기록을 외부 블록체인에 제출하지 않습니다." : ots ? "블록 확정 전의 제출 상태입니다." : "제출 상태를 확인 중입니다."}</p></div></div>
+    <div class="r">${OL.mark("pass")}<div><b>접수 기록 내려받기</b><p>원본 지문과 접수 시각이 담긴 기록입니다.${ots ? " 박제 증명(.ots)과 함께 공식 OpenTimestamps 도구에 넣으면 앵커샷 없이 접수 시각을 검증할 수 있습니다." : ""}</p><a href="/files/${r.code}/entry.json?receipt=${token}">접수 기록</a>${ots ? ` · <a href="/files/${r.code}/proof.ots?receipt=${token}">박제 증명(.ots)</a>` : ""}</div></div>`;
+  if (isNew && !noteShown) { $("#note").hidden = false; noteShown = true; }
+  if (!ots && led.ots !== "disabled") setTimeout(load, 2500);
+}
+$("#save").onclick = async () => {
+  await OL.api(`/api/receipt/${token}/note`, { json: { description: $("#desc").value, contact: $("#contact").value } });
+  $("#note").hidden = true; OL.toast("설명을 함께 보냈습니다");
+  history.replaceState(null, "", location.pathname);
+};
+$("#copy").onclick = () => { navigator.clipboard?.writeText(location.origin + location.pathname); OL.toast("접수증 주소를 복사했습니다"); };
+load().catch((e) => { $("#sub").textContent = e.message; });
+setInterval(() => load().catch(() => {}), 15000);
+</script>
+</body>
+</html>

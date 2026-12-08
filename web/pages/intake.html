@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141B24">
+<title>사진 제보 · 앵커샷</title>
+<link rel="icon" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/ol.css">
+<style>
+  body { background: var(--paper); }
+  .wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--white); display: flex; flex-direction: column; }
+  .hd { background: var(--ink); color: #fff; padding: 18px 22px 26px; }
+  .hd .bar { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #AEB8C4; }
+  .hd .logo { font-size: 15px; color: #fff; } .hd .logo svg { width: 24px; height: 24px; } .hd .logo .en { display: none; }
+  .hd .org { font-size: 12.5px; }
+  .hd h1 { font-size: 23px; margin-top: 22px; }
+  .hd .ev { margin-top: 8px; font-size: 13.5px; color: #AEB8C4; }
+  .req { background: var(--amber-bg); color: var(--amber-ink); margin: 18px 20px 0; border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  .req b { display: block; margin-bottom: 4px; color: #6B3F00; }
+  .body { padding: 22px 20px 30px; display: grid; gap: 14px; flex: 1; align-content: start; }
+  .lead { font-size: 15.5px; color: var(--sub); }
+  .choice { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; text-align: left; width: 100%;
+    border: 1px solid var(--line-2); background: var(--white); border-radius: 14px; padding: 16px; cursor: pointer; }
+  .choice:hover { border-color: var(--ink); }
+  .choice.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .choice .ic { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--paper); }
+  .choice.primary .ic { background: var(--green); }
+  .choice .ic svg { width: 26px; height: 26px; }
+  .choice b { font-size: 17px; display: block; }
+  .choice small { font-size: 13px; color: var(--sub); display: block; margin-top: 2px; line-height: 1.45; }
+  .choice.primary small { color: #B9C3CF; }
+  .opt { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 4px; display: grid; gap: 14px; }
+  .opt .switch span { font-size: 14.5px; font-weight: 700; } .opt .switch small { display: block; font-weight: 400; color: var(--sub); font-size: 13px; margin-top: 2px; }
+  .preview { padding: 8px; margin: 4px 6px 6px; }
+  .preview img { width: 100%; border-radius: 4px; max-height: 340px; object-fit: contain; background: #1B232D; }
+  .fine { font-size: 12.5px; color: var(--mute); line-height: 1.55; }
+  .busy { display: none; align-items: center; gap: 12px; font-weight: 700; color: var(--sub); }
+  .busy.on { display: flex; }
+  .spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--green); animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .err { color: var(--red-ink); font-size: 14px; font-weight: 600; }
+
+  /* camera */
+  .cam { position: fixed; inset: 0; background: #000; z-index: 40; display: none; flex-direction: column; }
+  .cam.open { display: flex; }
+  .cam .ctop { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; color: #fff; font-size: 14px; font-weight: 700; }
+  .cam .ctop button { background: none; border: 0; color: #fff; font-size: 15px; cursor: pointer; padding: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(15,138,95,.92); color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+  .cam .view { flex: 1; position: relative; margin: 8px 18px; }
+  .cam .view.vf::before, .cam .view.vf::after, .cam .view > .vf-b::before, .cam .view > .vf-b::after { --vf: #fff; width: 34px; height: 34px; }
+  .cam video, .cam canvas { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; background: #111; }
+  .cam .cap { text-align: center; color: #C8D0DA; font-size: 13px; padding: 10px 0 0; }
+  .cam .shut { display: flex; justify-content: center; padding: 18px 0 30px; }
+  .cam .shut button { width: 74px; height: 74px; border-radius: 50%; border: 5px solid #fff; background: transparent; padding: 0; cursor: pointer; }
+  .cam .shut button span { display: block; width: 56px; height: 56px; margin: 4px; border-radius: 50%; background: #fff; transition: transform .1s; }
+  .cam .shut button:active span { transform: scale(.88); }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .flash.go { animation: fl .35s ease-out; }
+  @keyframes fl { 0% { opacity: .85; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <div class="bar"><span id="logo"></span><span class="org">한빛일보 제보</span></div>
+    <h1 id="title">사진 제보</h1>
+    <p class="ev" id="ev"></p>
+  </header>
+  <div id="reqBox"></div>
+  <main class="body" id="choose">
+    <p class="lead">본 장면을 원본 그대로 보내 주세요. 앱을 설치하지 않아도 됩니다.</p>
+    <button class="choice primary" id="btnCam">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span>
+      <span><b>지금 촬영하기</b><small>브라우저로 촬영해 접수합니다. 사진의 진위를 보증하지 않습니다.</small></span>
+    </button>
+    <button class="choice" id="btnFile">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#141B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20 16l-5-5-8 8.5"/></svg></span>
+      <span><b>휴대폰에 있는 사진 올리기</b><small>갤러리의 원본 파일을 그대로 보냅니다. 메신저로 받은 사진은 촬영 정보가 지워졌을 수 있어요</small></span>
+    </button>
+    <input type="file" id="file" accept="image/*,.heic,.heif" hidden>
+    <div class="opt">
+      <label class="switch"><input type="checkbox" id="geo"><span>촬영 위치 함께 보내기<small>사건 현장인지 확인하는 데만 씁니다. 공개 페이지에는 정확한 위치가 나오지 않습니다.</small></span></label>
+    </div>
+    <p class="fine">시연용 사진만 보내 주세요(최대 8MB·1600만 화소). 원본에 포함된 촬영 위치 등 메타데이터도 저장될 수 있습니다. 접수 지문을 기록하며, 사진이 아닌 지문만 외부 타임스탬프(OpenTimestamps)에 제출합니다. 무료 서버가 재시작하면 사진과 기록은 삭제됩니다.</p>
+    <p class="err" id="err0" role="alert"></p>
+  </main>
+
+  <main class="body" id="form" hidden>
+    <div class="preview vf"><span class="vf-b"></span><img id="pv" alt="보낼 사진 미리보기"></div>
+    <label class="field"><span>무엇을 보셨나요? (선택)</span><textarea class="input" id="desc" placeholder="예: 오전 10시 40분쯤 네거리 횡단보도를 건너는 걸 봤어요"></textarea></label>
+    <label class="field"><span>연락처 (선택)</span><input class="input" id="contact" placeholder="원본 요청이나 사례 안내에만 씁니다"></label>
+    <button class="btn btn-primary btn-lg btn-block" id="send">제보 보내기</button>
+    <button class="btn btn-ghost btn-block" id="back">다른 사진 고르기</button>
+    <div class="busy" id="busy"><span class="spin"></span><span>원본 지문을 기록하고 있어요</span></div>
+    <p class="err" id="err1" role="alert"></p>
+  </main>
+</div>
+
+<div class="cam" id="cam" aria-label="카메라">
+  <div class="ctop"><button id="camClose" aria-label="닫기">닫기</button><span class="chip"><i></i>앵커샷 라이브 촬영</span><span style="width:40px"></span></div>
+  <div class="view vf" id="view"><span class="vf-b"></span><video id="video" playsinline autoplay muted></video><div class="flash" id="flash"></div></div>
+  <p class="cap" id="camCap">셔터를 누르는 순간 바로 접수되고 접수 기록이 남습니다</p>
+  <div class="shut"><button id="shutter" aria-label="촬영"><span></span></button></div>
+</div>
+
+<script src="/static/js/common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#logo").innerHTML = OL.logo(false);
+const parts = location.pathname.split("/");
+const mode = parts[1] === "r" ? "request" : "link";
+const key = parts[2];
+let picked = null, loc = null, stream = null;
+
+async function init() {
+  try {
+    if (mode === "link") {
+      const l = await OL.api(`/api/links/${key}`);
+      $("#title").textContent = l.title;
+      $("#ev").textContent = [l.place_label, l.started_at ? `${OL.dateTime(l.started_at)} 발생` : ""].filter(Boolean).join(" · ") || "시민 사진 제보";
+      document.title = `${l.title} · 사진 제보`;
+    } else {
+      const r = await OL.api(`/api/requests/${key}`);
+      $("#title").textContent = r.title;
+      $("#ev").textContent = `#${r.code} 제보에 대한 원본 요청`;
+      $("#reqBox").innerHTML = `<div class="req"><b>${r.kind === "angle" ? "기자가 현장 추가 촬영을 요청했습니다" : "기자가 원본을 요청했습니다"}</b>${OL.esc(r.message)}</div>`;
+      if (r.kind === "angle") $("#btnFile").hidden = true;  // 미리 준비한 사진으로 응하지 못하게 촬영만 남긴다
+      if (r.fulfilled) $("#reqBox").innerHTML += `<div class="req" style="background:var(--green-bg);color:var(--green-ink)">이미 원본을 다시 보내 주셨습니다. 감사합니다.</div>`;
+    }
+  } catch (e) { $("#err0").textContent = e.message; $("#btnCam").disabled = $("#btnFile").disabled = true; }
+}
+
+function getLocation() {
+  if (!$("#geo").checked || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition((p) => { loc = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }; },
+    () => { loc = null; }, { enableHighAccuracy: true, timeout: 8000 });
+}
+$("#geo").addEventListener("change", getLocation);
+
+// ── live capture ──
+$("#btnCam").onclick = async () => {
+  $("#err0").textContent = "";
+  getLocation();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+    $("#video").srcObject = stream;
+    $("#cam").classList.add("open");
+  } catch (e) {
+    $("#err0").textContent = "카메라를 열 수 없습니다. 브라우저 설정에서 카메라 권한을 허용하거나 '휴대폰에 있는 사진 올리기'를 이용해 주세요.";
+  }
+};
+function closeCam() { $("#cam").classList.remove("open"); stream?.getTracks().forEach((t) => t.stop()); stream = null; }
+$("#camClose").onclick = closeCam;
+
+$("#shutter").onclick = async () => {
+  const v = $("#video");
+  if (!v.videoWidth) return;
+  $("#shutter").disabled = true;
+  try {
+    const nonceP = OL.api("/api/live/nonce", { method: "POST" });  // server-side capture time
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    $("#flash").classList.remove("go"); void $("#flash").offsetWidth; $("#flash").classList.add("go");
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.93));
+    const { nonce } = await nonceP;
+    $("#camCap").textContent = "접수하고 서명하는 중…";
+    const fd = new FormData();
+    fd.append("file", blob, `live_${Date.now()}.jpg`);
+    fd.append("method", "live"); fd.append("nonce", nonce);
+    appendCommon(fd);
+    const r = await OL.api("/api/tips", { method: "POST", body: fd });
+    closeCam();
+    location.href = `/receipt/${r.receipt_token}?new=1`;
+  } catch (e) {
+    $("#camCap").textContent = e.message; $("#shutter").disabled = false;
+  }
+};
+
+// ── file upload ──
+$("#btnFile").onclick = () => { getLocation(); $("#file").click(); };
+$("#file").onchange = () => {
+  const f = $("#file").files[0];
+  if (!f) return;
+  picked = f;
+  const url = URL.createObjectURL(f);
+  $("#pv").src = url;
+  $("#pv").onerror = () => { $("#pv").alt = `${f.name} (미리보기를 지원하지 않는 형식이지만 그대로 보낼 수 있습니다)`; };
+  $("#choose").hidden = true; $("#form").hidden = false;
+};
+$("#back").onclick = () => { picked = null; $("#file").value = ""; $("#form").hidden = true; $("#choose").hidden = false; };
+
+function appendCommon(fd) {
+  if (mode === "link") fd.append("slug", key); else fd.append("request_token", key);
+  if (loc) { fd.append("lat", loc.lat); fd.append("lng", loc.lng); fd.append("accuracy", loc.accuracy); }
+}
+
+$("#send").onclick = async () => {
+  if (!picked) return;
+  $("#send").disabled = true; $("#busy").classList.add("on"); $("#err1").textContent = "";
+  try {
+    const fd = new FormData();
+    fd.append("file", picked, picked.name);
+    fd.append("method", "upload");
+    fd.append("description", $("#desc").value);
+    fd.append("contact", $("#contact").value);
+    appendCommon(fd);
+    const r = await OL.api("/api/tips", { method: "POST", body: fd });
+    location.href = `/receipt/${r.receipt_token}`;
+  } catch (e) {
+    $("#err1").textContent = e.message; $("#send").disabled = false; $("#busy").classList.remove("on");
+  }
+};
+init();
+</script>
+</body>
+</html>

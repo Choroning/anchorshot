@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제보 링크 관리 · 앵커샷</title>
+<link rel="icon" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/ol.css">
+<style>
+  .top { background: var(--ink); color: #fff; display: flex; align-items: center; gap: 18px; padding: 0 22px; height: 58px; }
+  .top .logo .en { color: #8D99A8; }
+  .top .org { font-size: 13.5px; color: #C2CAD4; padding-left: 18px; border-left: 1px solid #344152; }
+  .top .org b { color: #fff; }
+  .top .sp { flex: 1; }
+  .top a.nav { color: #C2CAD4; text-decoration: none; font-size: 13.5px; font-weight: 600; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 30px 24px 60px; display: grid; grid-template-columns: 420px 1fr; gap: 28px; align-items: start; }
+  .panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px; }
+  .panel h2 { font-size: 19px; margin-bottom: 4px; }
+  .panel > p { color: var(--sub); font-size: 14px; margin-bottom: 18px; }
+  form { display: grid; gap: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets button { border: 1px solid var(--line-2); background: var(--white); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; }
+  .presets button:hover { border-color: var(--ink); }
+  .lk { display: grid; grid-template-columns: 1fr 148px; gap: 22px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .lk:first-of-type { padding-top: 4px; }
+  .lk h3 { font-size: 18px; }
+  .lk .m { color: var(--sub); font-size: 13.5px; margin-top: 4px; }
+  .lk .url { display: flex; gap: 8px; margin-top: 12px; }
+  .lk .url input { font-size: 13px; }
+  .lk .n { margin-top: 10px; font-size: 13px; color: var(--sub); }
+  .lk .n b { color: var(--text); }
+  .qr { width: 148px; height: 148px; border: 1px solid var(--line); border-radius: 12px; padding: 6px; background: #fff; }
+  .chan { font-size: 12.5px; color: var(--mute); margin-top: 6px; }
+  @media (max-width: 960px) { .page { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="/" id="logo" style="text-decoration:none;color:#fff"></a>
+  <span class="org"><b>한빛일보 제보팀</b> 제보 링크 관리</span>
+  <span class="sp"></span>
+  <a class="nav" href="/desk">제보 데스크로</a>
+</header>
+<main class="page">
+  <section class="panel">
+    <h2>사건별 제보 링크 만들기</h2>
+    <p>사건 위치와 발생 시각을 넣어 두면, 들어오는 사진의 촬영 위치·시각을 자동으로 대조합니다.</p>
+    <form id="f">
+      <label class="field"><span>사건 이름</span><input class="input" name="title" required placeholder="예: 대전 오월드 늑대 탈출 목격 제보"></label>
+      <label class="field"><span>제보자에게 보일 안내</span><textarea class="input" name="description" rows="2" placeholder="예: 늑대를 보셨다면 안전한 거리에서 찍어 보내 주세요"></textarea></label>
+      <div class="field"><span>사건 위치</span>
+        <div class="presets" id="presets"></div>
+        <input class="input" name="place_label" placeholder="위치 이름 (예: 대전 중구 사정동)">
+        <div class="two"><input class="input" name="lat" placeholder="위도 36.2896"><input class="input" name="lng" placeholder="경도 127.3974"></div>
+      </div>
+      <div class="two">
+        <label class="field"><span>발생 시각</span><input class="input" type="datetime-local" name="started_at"></label>
+        <label class="field"><span>대조 반경(km)</span><input class="input" name="radius_km" value="5"></label>
+      </div>
+      <label class="field"><span>보도 기준</span>
+        <select class="input" name="standard">
+          <option value="속보">속보 · 가벼운 확인 뒤 바로 보도 후보, 깊은 확인은 이어서</option>
+          <option value="정밀">정밀 · 깊은 확인과 원본 요청·현장 추가 촬영 근거까지 끝나야 보도 후보</option>
+        </select></label>
+      <label class="field"><span>링크 주소 (선택)</span><input class="input" name="slug" placeholder="영문 소문자 예: wolf-0410"></label>
+      <button class="btn btn-primary btn-lg">제보 링크 만들기</button>
+      <p id="ferr" style="color:var(--red-ink);font-size:14px" role="alert"></p>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>운영 중인 제보 링크</h2>
+    <p>카카오톡 채널 자동응답, 기사 하단, 방송 화면 QR로 내보내세요.</p>
+    <div id="list"></div>
+  </section>
+</main>
+<script src="/static/js/common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#logo").innerHTML = OL.logo();
+let base = location.origin;
+const PRESETS = [["대전 오월드", 36.2896, 127.3974], ["대전 중구청", 36.3255, 127.4214], ["서울시청", 37.5663, 126.9779], ["부산역", 35.1151, 129.0415], ["광화문광장", 37.5720, 126.9769]];
+$("#presets").innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join("");
+$("#presets").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const p = PRESETS[b.dataset.i]; const f = $("#f"); f.place_label.value = p[0]; f.lat.value = p[1]; f.lng.value = p[2]; };
+
+async function load() {
+  const me = await OL.api("/api/desk/me");
+  if (!me.ok) { location.href = "/desk"; return; }
+  try { const c = await OL.api("/api/config"); if (c.base_url && !c.base_url.includes("localhost")) base = c.base_url; } catch (_) {}
+  const links = await OL.api("/api/desk/links");
+  $("#list").innerHTML = links.length ? links.map((l) => {
+    const url = `${base}/t/${l.slug}`;
+    return `<div class="lk"><div>
+      <h3>${OL.esc(l.title)}</h3>
+      <p class="m">${[`${l.standard || "속보"} 기준`, l.place_label, l.started_at ? OL.dateTime(l.started_at) + " 발생" : "", `반경 ${l.radius_km}km`].filter(Boolean).map(OL.esc).join(" · ")}</p>
+      <div class="url"><input class="input" readonly value="${url}"><button class="btn btn-ghost btn-sm" data-copy="${url}">복사</button><a class="btn btn-ghost btn-sm" href="${url}" target="_blank">열기</a></div>
+      <p class="n">들어온 제보 <b>${l.tips}</b>건</p>
+      <p class="chan">카카오톡 채널 자동응답 · 기사 하단 · 방송 QR에 같은 링크를 씁니다</p>
+    </div><img class="qr" src="/qr.svg?data=${encodeURIComponent(url)}" alt="${OL.esc(l.title)} 제보 링크 QR"></div>`;
+  }).join("") : `<p style="color:var(--sub)">아직 만든 링크가 없습니다. 왼쪽에서 첫 제보 링크를 만들어 보세요.</p>`;
+  document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); OL.toast("링크를 복사했습니다"); });
+}
+$("#f").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  if (fd.started_at) fd.started_at = new Date(fd.started_at).toISOString();
+  try { await OL.api("/api/desk/links", { json: fd }); e.target.reset(); e.target.radius_km.value = 5; $("#ferr").textContent = ""; OL.toast("제보 링크를 만들었습니다"); load(); }
+  catch (err) { $("#ferr").textContent = err.message; }
+};
+load();
+</script>
+</body>
+</html>

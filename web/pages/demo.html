@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>앵커샷 시제품 체험</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#141b24;font-family:system-ui,sans-serif;line-height:1.6;word-break:keep-all}main{max-width:440px;margin:12vh auto;padding:28px;background:white;border:1px solid #e3e6ea;border-radius:16px}h1{font-size:26px;margin:0 0 12px}p{color:#5d6875}label{display:block;margin-top:24px;font-weight:600}input,button{width:100%;padding:14px;font:inherit;border-radius:8px;margin-top:8px}input{border:1px solid #aeb6c1}button{border:0;background:#0f8a5f;color:white;font-weight:700;cursor:pointer}.note{font-size:14px}#error{color:#b42a36;min-height:24px}@media(max-width:480px){main{margin:8vh 16px;padding:24px}}
+</style></head>
+<body><main>
+<h1>앵커샷 시제품 체험</h1>
+<p>휴대폰으로 사진을 보내고, 어떤 확인 근거가 남는지 시험해 보세요.</p>
+<form id="entry"><label for="code">초대코드</label><input id="code" type="password" autocomplete="off" required maxlength="256"><button>사진 보내기 시작</button></form>
+<p id="error" role="alert"></p>
+<p class="note">시연용 사진만 보내 주세요. 얼굴·신분증·개인 연락처가 포함된 자료는 사용하지 마세요. 사진과 접수 기록은 무료 서버가 재시작하면 삭제됩니다. 사진의 진위를 보증하는 서비스는 아닙니다.</p>
+</main><script>
+document.querySelector('#entry').onsubmit=async(e)=>{e.preventDefault();const error=document.querySelector('#error');error.textContent='';try{const response=await fetch('/api/demo/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.querySelector('#code').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'접속하지 못했습니다.');location.assign('/t/jebo');}catch(e){error.textContent=e.message;}};
+</script></body></html>

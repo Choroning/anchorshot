@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진 원본 확인 · 앵커샷</title>
+<link rel="icon" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/ol.css">
+<style>
+  .top { display: flex; align-items: center; justify-content: space-between; max-width: 960px; margin: 0 auto; padding: 22px 24px; }
+  .top a { text-decoration: none; }
+  .top nav a { font-size: 14px; color: var(--sub); font-weight: 600; margin-left: 18px; }
+  main { max-width: 960px; margin: 0 auto; padding: 10px 24px 70px; }
+  h1 { font-size: 34px; letter-spacing: -0.03em; }
+  .lead { color: var(--sub); font-size: 17px; margin-top: 10px; max-width: 620px; }
+  .drop { margin-top: 30px; background: var(--white); border-radius: 6px; padding: 54px 24px; text-align: center; cursor: pointer; --vf: var(--ink); }
+  .drop.over { background: var(--green-bg); --vf: var(--green); }
+  .drop b { font-size: 18px; display: block; } .drop p { color: var(--sub); margin-top: 6px; font-size: 14px; }
+  .res { margin-top: 30px; display: none; }
+  .res.on { display: block; }
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-l); padding: 26px; display: grid; grid-template-columns: 260px 1fr; gap: 28px; }
+  .card img { width: 100%; border-radius: 6px; aspect-ratio: 4/3; object-fit: cover; background: var(--gray-bg); }
+  .verdict { display: flex; align-items: center; gap: 12px; }
+  .verdict h2 { font-size: 24px; }
+  .big { width: 40px; height: 40px; } .big svg { width: 22px; height: 22px; }
+  .kv { margin-top: 16px; display: grid; gap: 0; font-size: 14px; }
+  .kv div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .kv dt { color: var(--sub); } .kv dd { margin: 0; }
+  .note { margin-top: 14px; font-size: 13px; color: var(--mute); }
+  .busy { margin-top: 24px; color: var(--sub); display: none; } .busy.on { display: block; }
+  @media (max-width: 720px) { .card { grid-template-columns: 1fr; } h1 { font-size: 27px; } }
+</style>
+</head>
+<body>
+<header class="top"><a href="/" id="logo"></a><nav><a href="/">서비스 소개</a></nav></header>
+<main>
+  <h1>이 사진, 원본으로 접수된 적이 있나요?</h1>
+  <p class="lead">기사나 SNS에서 받은 사진을 올리면, 앵커샷에 접수된 원본과 대조하고 C2PA 서명과 가짜 목록을 함께 확인합니다. 사진은 저장하지 않습니다.</p>
+  <label class="drop vf" id="drop"><span class="vf-b"></span><input type="file" id="file" accept="image/*,.heic,.heif" hidden><b>확인할 사진을 끌어 놓거나 눌러서 고르세요</b><p>JPG · PNG · HEIC · WEBP · AVIF, 최대 8MB</p></label>
+  <p class="busy" id="busy">대조하는 중입니다…</p>
+  <section class="res" id="res" aria-live="polite"></section>
+</main>
+<script src="/static/js/common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#logo").innerHTML = OL.logo();
+const drop = $("#drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { if (e.dataTransfer.files[0]) check(e.dataTransfer.files[0]); });
+$("#file").onchange = () => $("#file").files[0] && check($("#file").files[0]);
+
+async function check(f) {
+  $("#busy").classList.add("on"); $("#res").classList.remove("on");
+  const fd = new FormData(); fd.append("file", f, f.name);
+  try { render(await OL.api("/api/verify", { method: "POST", body: fd }), f); }
+  catch (e) { $("#res").innerHTML = `<p style="color:var(--red-ink)">${OL.esc(e.message)}</p>`; $("#res").classList.add("on"); }
+  $("#busy").classList.remove("on");
+}
+
+function render(r, f) {
+  const local = URL.createObjectURL(f);
+  let status, title, desc;
+  if (r.known_fake) { status = "fail"; title = "알려진 가짜 사진과 같은 장면입니다"; desc = r.known_fake.label; }
+  else if (r.tip && r.tip.verdict === "verified" && r.match !== "similar") { status = "pass"; title = "앵커샷으로 접수된 원본입니다"; desc = "올린 파일이 접수된 원본과 바이트 단위로 같습니다. 접수 뒤 바뀌지 않았습니다."; }
+  else if (r.tip && r.match === "similar") { status = "warn"; title = "같은 장면의 원본이 등록되어 있습니다"; desc = `이 파일은 원본이 아니라 변형본(재압축·크기 변경 등)입니다. 지문 차이 ${r.distance}/64.`; }
+  else if (r.tip) { status = "warn"; title = "접수 기록은 있지만 원본 확인 전입니다"; desc = "언론사가 아직 원본으로 확인하지 않은 제보입니다."; }
+  else if (r.c2pa && r.c2pa.present) { status = r.c2pa.state === "Invalid" ? "fail" : r.c2pa.ai_generated ? "fail" : "warn"; title = r.c2pa.state === "Invalid" ? "서명 이후 파일이 바뀌었습니다" : r.c2pa.ai_generated ? "AI 생성 기록이 있는 사진입니다" : "앵커샷 접수 기록은 없지만 C2PA 서명이 있습니다"; desc = `서명자: ${r.c2pa.signer || "알 수 없음"} · 상태 ${r.c2pa.state}`; }
+  else { status = "none"; title = "등록된 원본을 찾지 못했습니다"; desc = "앵커샷 접수 기록, C2PA 서명, 가짜 목록 어디에도 없습니다. 진위를 판단할 근거가 없다는 뜻입니다."; }
+  const t = r.tip;
+  $("#res").innerHTML = `<div class="card"><img src="${local}" alt="확인한 사진">
+    <div><div class="verdict"><span class="mark big ${status}">${OL.ICON[status]}</span><h2>${title}</h2></div>
+      <p style="color:var(--sub);margin-top:8px">${OL.esc(desc)}</p>
+      <dl class="kv">
+        <div><dt>파일 지문</dt><dd class="hash">${r.sha256}</dd></div>
+        ${t ? `<div><dt>접수</dt><dd>#${t.code} · ${OL.dateTime(t.received_at)}</dd></div>
+        <div><dt>해시 체인</dt><dd>#${t.ledger.seq} · ${t.ledger.ots === "submitted" || t.ledger.ots === "confirmed" ? "비트코인 타임스탬프 제출됨" : "체인 기록됨"}</dd></div>` : ""}
+        <div><dt>C2PA</dt><dd>${r.c2pa && r.c2pa.present ? `${OL.esc(r.c2pa.signer || "")} · ${r.c2pa.state}` : "서명 없음"}</dd></div>
+      </dl>
+      ${t ? `<a class="btn btn-ghost" style="margin-top:16px" href="/v/${t.public_id}">접수 증명 페이지 보기</a>` : ""}
+      <p class="note">앵커샷은 '진짜일 확률'을 말하지 않습니다. 접수 기록·서명·가짜 목록에 남은 사실만 보여 드립니다.</p>
+    </div></div>`;
+  $("#res").classList.add("on");
+}
+</script>
+</body>
+</html>

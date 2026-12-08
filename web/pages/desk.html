@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제보 데스크 · 앵커샷</title>
+<link rel="icon" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/ol.css">
+<style>
+  body { background: var(--paper); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .top { background: var(--ink); color: #fff; display: flex; align-items: center; gap: 18px; padding: 0 22px; height: 58px; flex: none; }
+  .top .logo .en { color: #8D99A8; }
+  .top .org { font-size: 13.5px; color: #C2CAD4; padding-left: 18px; border-left: 1px solid #344152; }
+  .top .org b { color: #fff; font-weight: 700; }
+  .top .sp { flex: 1; }
+  .live { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #C2CAD4; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #3ECF8E; box-shadow: 0 0 0 0 rgba(62,207,142,.6); animation: pulse 2s infinite; }
+  .live.off i { background: #6B7684; animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(62,207,142,.55); } 70% { box-shadow: 0 0 0 9px rgba(62,207,142,0); } 100% { box-shadow: 0 0 0 0 rgba(62,207,142,0); } }
+  .top a.nav { color: #C2CAD4; text-decoration: none; font-size: 13.5px; font-weight: 600; }
+  .top a.nav:hover { color: #fff; }
+
+  .filters { display: flex; gap: 6px; padding: 12px 22px; background: var(--white); border-bottom: 1px solid var(--line); flex: none; align-items: center; }
+  .ft { display: inline-flex; align-items: baseline; gap: 8px; border: 1px solid var(--line); background: var(--white); border-radius: 10px; padding: 8px 14px; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--sub); }
+  .ft b { font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .ft[aria-pressed="true"] { border-color: var(--ink); color: var(--text); box-shadow: inset 0 0 0 1px var(--ink); }
+  .ft.f-verified b { color: var(--green); } .ft.f-review b { color: var(--amber); } .ft.f-danger b { color: var(--red); }
+  .filters .hint { margin-left: auto; font-size: 12.5px; color: var(--mute); }
+
+  .main { flex: 1; display: grid; grid-template-columns: 410px 1fr; min-height: 0; }
+  .list { border-right: 1px solid var(--line); overflow-y: auto; background: var(--white); }
+  .item { display: grid; grid-template-columns: 76px 1fr; gap: 13px; padding: 14px 18px 14px 16px; border-bottom: 1px solid var(--line); cursor: pointer; border-left: 3px solid transparent; position: relative; }
+  .item:hover { background: #FAFBFC; }
+  .item[aria-selected="true"] { background: #F2F7F5; border-left-color: var(--green); }
+  .item.fresh { animation: fresh 2.4s ease-out; }
+  @keyframes fresh { 0% { background: #DDF3E8; } 100% { background: transparent; } }
+  .thumb { width: 76px; height: 60px; border-radius: 7px; object-fit: cover; background: var(--gray-bg); }
+  .item .meta { font-size: 12.5px; color: var(--mute); display: flex; gap: 6px; align-items: center; }
+  .item .desc { font-weight: 700; font-size: 14.5px; margin: 2px 0 7px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .item .st { font-size: 12px; color: var(--sub); font-weight: 600; }
+  .item .re { font-size: 11.5px; font-weight: 700; color: var(--green-ink); background: var(--green-bg); padding: 1px 7px; border-radius: 5px; }
+  .empty { padding: 48px 24px; color: var(--sub); text-align: center; }
+
+  .detail { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
+  .d-body { padding: 26px 30px 24px; display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr); gap: 34px; flex: 1; align-content: start; }
+  .photo { padding: 8px; }
+  .photo img { width: 100%; border-radius: 4px; background: #DDE1E6; aspect-ratio: 4 / 3; object-fit: contain; background: #1B232D; }
+  .facts { margin-top: 18px; display: grid; gap: 0; font-size: 13px; }
+  .facts div { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { color: var(--sub); margin: 0; } .facts dd { margin: 0; }
+  .dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+  .head .code { font-size: 13px; color: var(--mute); display: flex; gap: 8px; flex-wrap: wrap; }
+  .head h2 { font-size: 24px; margin: 8px 0 4px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .head h2 .pill { font-size: 14px; padding: 5px 12px 5px 10px; }
+  .head .why { color: var(--sub); font-size: 15px; }
+  .head .desc { margin-top: 12px; background: var(--paper); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .head .desc span { color: var(--mute); font-size: 12.5px; display: block; margin-bottom: 2px; }
+  .failbox { margin-top: 14px; border-radius: 12px; background: var(--red-bg); padding: 12px 14px; display: grid; gap: 8px; }
+  .failbox div { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 14px; color: var(--red-ink); }
+  .failbox b { color: #7E1A24; }
+  .thread { margin-top: 10px; font-size: 13.5px; color: var(--green-ink); font-weight: 600; }
+  .thread a { color: inherit; }
+
+  .checks { margin-top: 20px; border-top: 1px solid var(--line); }
+  .ck { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .ck .lb { font-size: 12.5px; color: var(--mute); font-weight: 600; }
+  .ck .tt { font-weight: 700; font-size: 15px; line-height: 1.4; }
+  .ck .dt { font-size: 13.5px; color: var(--sub); margin-top: 2px; line-height: 1.5; }
+  .ck.fail { background: linear-gradient(90deg, var(--red-bg), transparent 70%); }
+  .ck.hl { background: linear-gradient(90deg, #E7F4EE, transparent 75%); }
+  .score { font-size: 13px; color: var(--sub); margin-top: 18px; display: flex; justify-content: space-between; }
+  .v3 { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; word-break: keep-all; }
+  .v3 h3 { font-size: 15px; display: flex; justify-content: space-between; gap: 12px; }
+  .v3 h3 .sc { font-variant-numeric: tabular-nums; }
+  .v3 table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; line-height: 1.55; }
+  .v3 td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  .v3 td.pt { width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .v3 td.dt { color: var(--sub); }
+  .v3 .next { margin-top: 10px; font-size: 13.5px; color: var(--sub); }
+  .v3s { font-size: 12.5px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .checks-cap { margin-top: 18px; font-size: 12.5px; color: var(--mute); font-weight: 600; }
+
+  .actions { position: sticky; bottom: 0; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-top: 1px solid var(--line); padding: 14px 30px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .actions .sp { flex: 1; }
+  .actions .stat { font-size: 13px; color: var(--sub); }
+  .placeholder { margin: auto; text-align: center; color: var(--sub); padding: 40px; }
+  .placeholder .vf { width: 220px; height: 150px; margin: 0 auto 22px; border-radius: 4px; background: var(--white); --vf: var(--line-2); }
+
+  .login { position: fixed; inset: 0; background: var(--ink); display: none; place-items: center; z-index: 60; }
+  .login.open { display: grid; }
+  .login form { background: var(--white); border-radius: 18px; padding: 34px; width: min(400px, calc(100% - 32px)); display: grid; gap: 16px; }
+  .login h1 { font-size: 22px; }
+  .login p { color: var(--sub); font-size: 14px; }
+  .qrbox { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; margin-top: 14px; background: var(--paper); border-radius: 12px; padding: 14px; }
+  .qrbox img { width: 120px; height: 120px; background: #fff; border-radius: 8px; }
+  .copyline { display: flex; gap: 8px; margin-top: 8px; }
+  .copyline input { font-size: 13px; }
+  @media (max-width: 1100px) { .d-body { grid-template-columns: 1fr; } .main { grid-template-columns: 340px 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="/" id="logo" style="text-decoration:none;color:#fff"></a>
+  <span class="org"><b id="org">한빛일보 제보팀</b> 제보 데스크</span>
+  <span class="sp"></span>
+  <span class="live" id="live"><i></i><span>실시간 수신 중</span></span>
+  <a class="nav" href="/desk/links">제보 링크 관리</a>
+  <a class="nav" href="/verify" target="_blank">공개 검증 페이지</a>
+</header>
+<nav class="filters" aria-label="상태별 보기">
+  <button class="ft" data-f="all" aria-pressed="true">전체 <b id="c-total">0</b></button>
+  <button class="ft f-verified" data-f="verified" aria-pressed="false">원본 확인 <b id="c-verified">0</b></button>
+  <button class="ft f-review" data-f="review" aria-pressed="false">확인 필요 <b id="c-review">0</b></button>
+  <button class="ft f-danger" data-f="danger" aria-pressed="false">위험 <b id="c-danger">0</b></button>
+  <button class="ft" data-f="candidate" aria-pressed="false">보도 후보 <b id="c-candidate">0</b></button>
+  <span class="hint">각 항목은 확률이 아니라 파일과 접수 기록에 남은 근거입니다</span>
+</nav>
+<div class="main">
+  <section class="list" id="list" aria-label="제보 목록"></section>
+  <section class="detail" id="detail" aria-live="polite">
+    <div class="placeholder"><div class="vf"><span class="vf-b"></span></div><p>왼쪽에서 제보를 고르면 9개 확인 항목이 여기에 표시됩니다.</p></div>
+  </section>
+</div>
+
+<div class="modal-back" id="reqModal" role="dialog" aria-modal="true" aria-labelledby="reqTitle">
+  <div class="modal">
+    <h3 id="reqTitle">제보자에게 원본 요청</h3>
+    <p style="color:var(--sub);font-size:14px">요청 링크를 보내면 제보자가 앱 설치 없이 다시 촬영하거나 원본 파일을 올릴 수 있습니다. 새로 올라온 사진은 이 제보에 이어 붙습니다.</p>
+    <div id="reqForm" style="margin-top:16px;display:grid;gap:14px">
+      <label class="field"><span>요청 종류</span>
+        <select class="input" id="reqKind">
+          <option value="original">원본 파일 다시 보내기 (재촬영 또는 저장된 원본)</option>
+          <option value="angle">현장에서 다른 각도로 추가 촬영 (저장된 사진 불가)</option>
+        </select></label>
+      <label class="field"><span>요청 메시지</span>
+        <textarea class="input" id="reqMsg">보내주신 사진의 원본을 확인하고 싶습니다. 아래 링크에서 그 자리에서 다시 촬영하거나, 휴대폰에 저장된 원본 파일을 올려 주세요.</textarea></label>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" data-close>취소</button><button class="btn btn-primary" id="reqSend">요청 링크 만들기</button></div>
+    </div>
+    <div id="reqDone" hidden>
+      <div class="qrbox"><img id="reqQr" alt="원본 요청 링크 QR 코드"><div><b>요청 링크가 준비됐습니다</b><p style="font-size:13px;color:var(--sub);margin-top:4px">제보자 접수증 화면에도 요청이 바로 표시됩니다. 알림톡·문자로 보내려면 링크를 복사하세요.</p></div></div>
+      <div class="copyline"><input class="input" id="reqUrl" readonly><button class="btn btn-ghost" id="reqCopy">복사</button></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" data-close>닫기</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="pubModal" role="dialog" aria-modal="true" aria-labelledby="pubTitle">
+  <div class="modal">
+    <h3 id="pubTitle">원본 확인 배지를 발급했습니다</h3>
+    <p style="color:var(--sub);font-size:14px">기사 사진 아래에 배지를 붙이면 독자가 눌러서 접수 기록과 박제 증명을 직접 확인할 수 있습니다.</p>
+    <div style="margin:18px 0;display:flex;justify-content:center"><img id="pubBadge" alt="원본 확인 배지" style="height:36px"></div>
+    <label class="field"><span>기사에 넣을 코드</span><textarea class="input hash" id="pubCode" rows="3" readonly></textarea></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><a class="btn btn-ghost" id="pubOpen" target="_blank">검증 페이지 열기</a><button class="btn btn-primary" data-close>닫기</button></div>
+  </div>
+</div>
+
+<div class="login" id="login">
+  <form id="loginForm">
+    <div id="loginLogo"></div>
+    <h1>제보 데스크 로그인</h1>
+    <p>관리자에게 받은 데스크 코드를 입력하세요. 체험용 초대코드와는 다릅니다.</p>
+    <input class="input" id="pass" type="password" autocomplete="current-password" placeholder="데스크 코드" required>
+    <button class="btn btn-primary btn-lg">로그인</button>
+    <p id="loginErr" style="color:var(--red-ink)" role="alert"></p>
+  </form>
+</div>
+
+<script src="/static/js/common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#logo").innerHTML = OL.logo();
+$("#loginLogo").innerHTML = OL.logo();
+let state = { filter: "all", tips: [], selected: null, base: location.origin, fresh: new Set() };
+
+const WHY = {
+  verified: "신뢰 목록에 있는 촬영 기기의 C2PA 원본 서명이 확인됐고, 위험 항목이 없습니다.",
+  review: "위험 항목은 없지만 신뢰할 수 있는 촬영 기기 서명이 없어 원본으로 확정할 수 없습니다.",
+  danger: "아래 위험 항목이 있어 그대로 보도하면 안 됩니다.",
+};
+
+async function boot() {
+  const me = await OL.api("/api/desk/me");
+  if (!me.ok) { $("#login").classList.add("open"); $("#pass").focus(); return; }
+  try { const c = await OL.api("/api/config"); state.base = c.base_url && !c.base_url.includes("localhost") ? c.base_url : location.origin; } catch (_) {}
+  await refresh();
+  const q = new URLSearchParams(location.search).get("tip");
+  if (q) select(q); else if (state.tips[0]) select(state.tips[0].code);
+  stream();
+}
+
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { await OL.api("/api/desk/login", { json: { passcode: $("#pass").value } }); $("#login").classList.remove("open"); boot(); }
+  catch (err) { $("#loginErr").textContent = err.message; }
+});
+
+document.querySelectorAll(".ft").forEach((b) => b.addEventListener("click", () => {
+  state.filter = b.dataset.f;
+  document.querySelectorAll(".ft").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  refresh();
+}));
+
+async function refresh() {
+  const r = await OL.api(`/api/desk/tips?filter=${state.filter}`);
+  state.tips = r.tips;
+  for (const k of ["total", "verified", "review", "danger", "candidate"]) $(`#c-${k}`).textContent = r.stats[k];
+  renderList();
+}
+
+function renderList() {
+  const el = $("#list");
+  if (!state.tips.length) { el.innerHTML = `<div class="empty">이 상태의 제보가 없습니다.<br>제보 링크를 만들어 공유하면 이곳에 실시간으로 들어옵니다.</div>`; return; }
+  el.innerHTML = state.tips.map((t) => `
+    <article class="item ${state.fresh.has(t.code) ? "fresh" : ""}" role="option" tabindex="0" data-code="${t.code}" aria-selected="${t.code === state.selected}">
+      <img class="thumb" src="/files/${t.code}/thumb.jpg" alt="" loading="lazy">
+      <div>
+        <div class="meta"><span>${OL.time(t.received_at)}</span>${t.place ? `<span>${OL.esc(t.place)}</span>` : ""}<span>#${t.code}</span></div>
+        <div class="desc">${OL.esc(t.description || t.title || "설명 없음")}</div>
+        <div class="row">${OL.pill(t.verdict)} ${t.v3 ? `<span class="v3s">${OL.esc(t.v3.verdict)} · ${t.v3.score}점</span>` : OL.dots(t.marks)} ${t.status !== "new" ? `<span class="st">${OL.STATUS[t.status] || ""}</span>` : ""} ${t.resubmitted ? '<span class="re">원본 재제출</span>' : ""} ${t.deep === "running" ? '<span class="st">깊은 확인 중</span>' : t.deep === "done" ? `<span class="st">깊은 확인 끝${t.deep_missed ? ` · ${t.deep_missed}개 실행 못 함` : ""}</span>` : ""}</div>
+      </div>
+    </article>`).join("");
+  el.querySelectorAll(".item").forEach((it) => {
+    it.addEventListener("click", () => select(it.dataset.code));
+    it.addEventListener("keydown", (e) => { if (e.key === "Enter") select(it.dataset.code); });
+  });
+  state.fresh.clear();
+}
+
+async function select(code) {
+  state.selected = code;
+  document.querySelectorAll(".item").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.code === code)));
+  const t = await OL.api(`/api/desk/tips/${code}`);
+  renderDetail(t);
+  history.replaceState(null, "", `/desk?tip=${code}`);
+}
+
+function headline(t) {
+  if (t.v3) return t.v3.decisive.length ? t.v3.decisive[0].label : `${t.v3.verdict} · ${t.v3.score}점`;
+  if (t.verdict === "danger") { const f = t.checks.find((c) => c.status === "fail"); return f ? f.title : "위험 항목 있음"; }
+  if (t.verdict === "verified") return "기기에서 찍힌 원본으로 확인됐습니다";
+  return "원본 서명이 없어 확인이 더 필요합니다";
+}
+
+function pts(p) { return p > 0 ? `+${p}` : `${p}`; }
+
+const DEEP = { none: "가벼운 확인만 끝남", running: "깊은 확인 진행 중", done: "깊은 확인 끝남", failed: "깊은 확인 실패 · 다시 요청" };
+
+function depthBlock(t) {
+  const d = t.deep || { state: "none" };
+  const rows = [["보도 기준", t.standard === "정밀" ? "정밀 기준 · 깊은 확인과 원본 요청·현장 추가 촬영 근거가 있어야 보도 후보" : "속보 기준 · 가벼운 확인을 통과하면 보도 후보, 깊은 확인은 이어서"],
+    ["확인 단계", DEEP[d.state] || d.state]];
+  if (d.state === "none" && t.v3 && t.v3.deep_pending && t.v3.deep_pending.length) rows.push(["깊은 확인에서 볼 것", t.v3.deep_pending.join(" · ")]);
+  if (d.state === "done") {
+    rows[1] = ["확인 단계", d.missed && d.missed.length ? `깊은 확인 끝남 · ${d.missed.length}개는 실행 못 함` : "깊은 확인 끝남 · 모든 확인 실행"];
+    rows.push(["결과", `${d.before} → ${d.after} (${d.reason})`]);
+    Object.entries(d.providers || {}).forEach(([k, p]) => rows.push([k, p.ok ? "실행함" : `실행 못 함 · ${p.reason || "이유 없음"}`]));
+  }
+  const warn = d.correction ? `<div class="failbox" role="alert"><div>${OL.mark("fail")}<span><b>보도 뒤 판정이 바뀌었습니다</b> · 보도 보류로 돌렸습니다. 이미 나간 기사는 정정 여부를 확인하세요.</span></div></div>` : "";
+  return `${warn}<section class="v3" aria-label="확인 단계">
+    <h3><span>확인 단계</span></h3>
+    <table>${rows.map(([k, v]) => `<tr><td>${OL.esc(k)}</td><td class="dt">${OL.esc(v)}</td></tr>`).join("")}</table>
+  </section>`;
+}
+
+function v3Block(t) {
+  const x = t.v3;
+  if (!x) return "";
+  const lines = x.lines.filter((l) => l.code !== "base" && l.points !== 0 || l.code === "loss");
+  return `<section class="v3" aria-label="v3 판정 근거">
+    <h3><span>판정 ${OL.esc(x.verdict)}</span><span class="sc">${x.score}점</span></h3>
+    <table>
+      <tr><td>기본 점수</td><td class="pt">50</td><td class="dt"></td></tr>
+      ${lines.map((l) => `<tr><td>${OL.esc(l.label)}</td><td class="pt">${pts(l.points)}</td><td class="dt">${OL.esc(l.detail || "")}</td></tr>`).join("")}
+      ${x.lines.filter((l) => l.points === 0 && l.code !== "base" && l.code !== "loss").map((l) => `<tr><td>${OL.esc(l.label)}</td><td class="pt">참고</td><td class="dt">${OL.esc(l.detail || "")}</td></tr>`).join("")}
+    </table>
+    <div class="next">다음 행동: ${x.next_actions.map(OL.esc).join(" · ")}</div>
+  </section>${deviceBlock(x.device)}${sceneBlock(x.scene)}`;
+}
+
+function deviceBlock(d) {
+  if (!d) return "";
+  const rows = [["사진 기록의 기종", d.recorded || "기록 없음 → 원본 요청으로 갤러리 원본의 기종 기록 확인"],
+    ["제보한 기기", d.uploader || "-"]];
+  if (d.parent !== undefined) rows.push(["처음 보낸 사진의 기종", d.parent || "기록 없음"]);
+  if (d.software) rows.push(["저장 프로그램", d.software]);
+  return `<section class="v3" aria-label="촬영 기기">
+    <h3><span>촬영 기기</span></h3>
+    <table>${rows.map(([k, v]) => `<tr><td>${OL.esc(k)}</td><td class="dt">${OL.esc(v)}</td></tr>`).join("")}</table>
+  </section>`;
+}
+
+function sceneBlock(s) {
+  if (!s) return "";
+  if (!s.available) return `<section class="v3" aria-label="현장 정보"><h3><span>현장 정보 (참고)</span></h3><div class="next">${OL.esc(s.reason)}</div></section>`;
+  const w = s.weather || {};
+  const wt = w.checked ? `${w.sky ?? "-"} · ${w.temperature ?? "-"}°C · 구름 ${w.cloud_cover ?? "-"}% · 강수 ${w.precipitation ?? 0}mm(3시간 ${w.precipitation_3h ?? 0}mm)` : `확인 못 함(${w.reason || ""})`;
+  return `<section class="v3" aria-label="현장 정보">
+    <h3><span>현장 정보 (참고 · 점수에 넣지 않음)</span></h3>
+    <table>
+      <tr><td>기준</td><td class="dt">${OL.esc(s.time.replace("T", " ").slice(0, 16))} (${OL.esc(s.time_basis)}) · ${OL.esc(s.place_basis)}</td></tr>
+      <tr><td>태양</td><td class="dt">${OL.esc(s.sun.text)}</td></tr>
+      <tr><td>그 지역 날씨</td><td class="dt">${OL.esc(wt)}${w.checked ? `<br>${OL.esc(w.source)}` : ""}</td></tr>
+    </table>
+    <div class="next">사진 속 그림자 방향·길이와 하늘·노면 상태를 기자가 직접 맞춰 봅니다.</div>
+  </section>`;
+}
+
+function renderDetail(t) {
+  const v = OL.VERDICT[t.verdict];
+  const passed = t.checks.filter((c) => c.status === "pass").length;
+  const f = t.facts || {};
+  const led = t.ledger || {};
+  const thread = t.parent ? `<div class="thread">원본 요청에 대한 재제출입니다 · 이전 제보 <a href="/desk?tip=${t.parent.code}" data-goto="${t.parent.code}">#${t.parent.code}</a></div>`
+    : t.child ? `<div class="thread">제보자가 원본을 다시 보냈습니다 · <a href="/desk?tip=${t.child.code}" data-goto="${t.child.code}">#${t.child.code} 보기</a></div>` : "";
+  $("#detail").innerHTML = `
+  <div class="d-body">
+    <div>
+      <div class="photo vf ${v.vf}"><span class="vf-b"></span><img src="/files/${t.code}/preview.jpg" alt="제보 사진 #${t.code}"></div>
+      <dl class="facts">
+        <div><dt>파일</dt><dd>${OL.esc(t.filename || "-")} · ${f.width}×${f.height} · ${(t.size / 1024 / 1024).toFixed(1)}MB</dd></div>
+        <div><dt>원본 지문</dt><dd class="hash">${t.sha256}</dd></div>
+        <div><dt>해시 체인</dt><dd>#${led.seq ?? "-"} <span class="hash">${(led.entry_hash || "").slice(0, 24)}…</span></dd></div>
+        <div><dt>외부 박제</dt><dd>${led.ots === "disabled" ? "시제품에서 외부 제출 꺼짐" : led.ots === "submitted" ? "비트코인 타임스탬프 제출 완료 (OpenTimestamps)" : led.ots === "confirmed" ? "비트코인 블록 확정" : led.ots === "failed" ? "앵커 재시도 필요" : "대기 중"}</dd></div>
+        <div><dt>보관 원본</dt><dd>${!t.integrity ? "접수 기록 없음" : t.integrity.ok ? "접수 기록과 같음 (지문·체인 다시 대조)" : "접수 기록과 다름 · 접수 뒤 보관 파일이나 기록이 바뀌었습니다"}</dd></div>
+      </dl>
+      <div class="dl">
+        <a class="btn btn-ghost btn-sm" href="/files/${t.code}/original.${t.ext}">원본 파일</a>
+        ${t.ela_image ? `<a class="btn btn-ghost btn-sm" href="/files/${t.code}/ela.jpg" target="_blank">ELA 히트맵</a>` : ""}
+        <a class="btn btn-ghost btn-sm" href="https://synthid.com" target="_blank" rel="noopener" title="Google·OpenAI·Kakao 등 SynthID 워터마크를 기자가 직접 확인합니다(자동 조회 금지 서비스)">SynthID Detector에서 직접 확인</a>
+        <a class="btn btn-ghost btn-sm" href="/files/${t.code}/entry.json">접수 기록</a>
+        ${led.ots === "submitted" || led.ots === "confirmed" ? `<a class="btn btn-ghost btn-sm" href="/files/${t.code}/proof.ots">박제 증명 .ots</a>` : ""}
+      </div>
+    </div>
+    <div>
+      <div class="head">
+        <div class="code"><span>#${t.code}</span><span>접수 ${OL.dateTime(t.received_at)}</span><span>${t.method === "live" ? "라이브 촬영" : "파일 업로드"}${t.device ? " · " + OL.esc(t.device) : ""}</span><span>${OL.esc(t.title || "")}</span></div>
+        <h2>${OL.pill(t.verdict)} <span>${OL.esc(headline(t))}</span></h2>
+        <p class="why">${t.v3 ? `손실 ${OL.esc(t.v3.loss.level)}(${OL.esc(t.v3.loss.label)}) · ${OL.esc(t.v3.loss.reasons.join(" "))}` : WHY[t.verdict]}</p>
+        ${t.v3 && t.v3.decisive.length ? `<div class="failbox" role="note">${t.v3.decisive.map((d) => `<div>${OL.mark(t.v3.verdict === "원본 확인" ? "pass" : "fail")}<span><b>${OL.esc(d.label)}</b> · ${OL.esc(d.detail || "")}</span></div>`).join("")}</div>`
+          : !t.v3 && t.verdict === "danger" ? `<div class="failbox" role="note">${t.checks.filter((c) => c.status === "fail").map((c) => `<div>${OL.mark("fail")}<span><b>${OL.esc(c.label)}</b> · ${OL.esc(c.detail || c.title)}</span></div>`).join("")}</div>` : ""}
+        ${t.description ? `<div class="desc"><span>제보 내용</span>${OL.esc(t.description)}</div>` : ""}
+        ${thread}
+      </div>
+      ${depthBlock(t)}
+      ${v3Block(t)}
+      ${t.v3 ? `<div class="checks-cap">확인 항목(참고 · 판정은 위 점수 근거로 정함)</div>` : ""}
+      <div class="checks">
+        ${t.checks.map((c) => `
+          <div class="ck ${c.status}" data-key="${c.key}">${OL.mark(c.status)}
+            <div><div class="lb">${OL.esc(c.label)}</div><div class="tt">${OL.esc(c.title)}</div>${c.detail ? `<div class="dt">${OL.esc(c.detail)}</div>` : ""}</div>
+          </div>`).join("")}
+      </div>
+      <div class="score"><span>${t.v3 ? "참고 항목" : ""} 9개 중 ${passed}개 확인됨</span><span>${OL.STATUS[t.status] || ""}</span></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-primary" id="aCand" ${t.verdict === "danger" || t.status === "candidate" || t.status === "published" ? "disabled" : ""}>보도 후보로 지정</button>
+    <button class="btn btn-ghost" id="aDeep" ${["running", "done"].includes((t.deep || {}).state) ? "disabled" : ""}>깊은 확인</button>
+    <button class="btn btn-ghost" id="aReq" ${t.verdict === "verified" ? 'disabled title="이미 원본이 확인된 제보입니다"' : ""}>원본 요청 보내기</button>
+    <button class="btn btn-danger" id="aFlag" ${t.status === "flagged" ? "disabled" : ""}>위험 표시 · 가짜 목록 등록</button>
+    <span class="sp"></span>
+    <button class="btn btn-green" id="aPub" ${t.verdict !== "verified" ? "disabled" : ""}>${t.published ? "배지 코드 보기" : "보도 · 원본 확인 배지 발급"}</button>
+  </div>`;
+  $("#detail").scrollTop = 0;
+  $("#detail").querySelectorAll("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); select(a.dataset.goto); }));
+  $("#aCand").onclick = () => act(t.code, "candidate", null, "보도 후보로 지정했습니다");
+  $("#aDeep").onclick = () => act(t.code, "deep", null, "깊은 확인을 시작했습니다");
+  $("#aReq").onclick = () => openReq(t.code);
+  $("#aFlag").onclick = () => act(t.code, "flag", null, "위험으로 표시하고 가짜 목록에 등록했습니다");
+  $("#aPub").onclick = () => t.published ? showPub(t) : act(t.code, "publish", null, null).then((x) => x && showPub(x));
+}
+
+async function act(code, action, message, msg, extra) {
+  try {
+    const t = await OL.api(`/api/desk/tips/${code}/action`, { json: { action, message, ...(extra || {}) } });
+    if (msg) OL.toast(msg);
+    await refresh(); renderDetail(t); return t;
+  } catch (e) { OL.toast(e.message); return null; }
+}
+
+function openReq(code) {
+  $("#reqForm").hidden = false; $("#reqDone").hidden = true;
+  $("#reqModal").classList.add("open");
+  const MSG = {
+    original: "보내주신 사진의 원본을 확인하고 싶습니다. 아래 링크에서 그 자리에서 다시 촬영하거나, 휴대폰에 저장된 원본 파일을 올려 주세요.",
+    angle: "보내주신 사진을 확인하려고 합니다. 지금 그 자리에서 다른 각도로 한 장 더 찍어 주세요. 아래 링크를 누르면 바로 카메라가 열립니다(저장된 사진은 올릴 수 없습니다).",
+  };
+  $("#reqKind").value = "original"; $("#reqMsg").value = MSG.original;
+  $("#reqKind").onchange = () => { $("#reqMsg").value = MSG[$("#reqKind").value]; };
+  $("#reqSend").onclick = async () => {
+    const t = await act(code, "request", $("#reqMsg").value, "원본 요청 링크를 만들었습니다", { kind: $("#reqKind").value });
+    if (!t) return;
+    const url = state.base + t.request_path;
+    $("#reqUrl").value = url; $("#reqQr").src = `/qr.svg?data=${encodeURIComponent(url)}`;
+    $("#reqForm").hidden = true; $("#reqDone").hidden = false;
+  };
+}
+$("#reqCopy").onclick = () => { navigator.clipboard?.writeText($("#reqUrl").value); OL.toast("링크를 복사했습니다"); };
+
+function showPub(t) {
+  const url = `${state.base}/v/${t.public_id}`;
+  $("#pubBadge").src = `/badge/${t.public_id}.svg?ts=${Date.now()}`;
+  $("#pubCode").value = `<a href="${url}"><img src="${state.base}/badge/${t.public_id}.svg" alt="앵커샷 원본 확인"></a>`;
+  $("#pubOpen").href = url;
+  $("#pubModal").classList.add("open");
+}
+document.querySelectorAll(".modal-back").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("open"); }));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal-back.open").forEach((m) => m.classList.remove("open")); });
+
+function stream() {
+  const es = new EventSource("/api/desk/stream");
+  es.onopen = () => $("#live").classList.remove("off");
+  es.onerror = () => $("#live").classList.add("off");
+  es.onmessage = async (ev) => {
+    const e = JSON.parse(ev.data);
+    if (e.type === "new") { state.fresh.add(e.code); OL.toast(`새 제보가 들어왔습니다 · #${e.code}`); }
+    await refresh();
+    if (e.type === "updated" && e.code === state.selected) select(e.code);
+  };
+}
+boot();
+</script>
+</body>
+</html>
