@@ -316,9 +316,9 @@ def badge(public_id: str):
     t = db.q1("SELECT received_at, verdict, published FROM tips WHERE public_id=?", (public_id,))
     ok = bool(t and t["published"] and t["verdict"] == "verified")
     date = t["received_at"][:10].replace("-", ".") if t else ""
-    color, label = ("#0F8A5F", f"원본 확인 · {date}") if ok else ("#6B7280", "원본 미확인")
+    color, label = ("#00574A", f"원본 확인 · {date}") if ok else ("#7F7A72", "원본 미확인")
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="232" height="36" viewBox="0 0 232 36" role="img" aria-label="{label}">
-<rect width="232" height="36" rx="8" fill="#141B24"/><rect x="2" y="2" width="32" height="32" rx="6" fill="{color}"/>
+<rect width="232" height="36" rx="8" fill="#23221F"/><rect x="2" y="2" width="32" height="32" rx="6" fill="{color}"/>
 <path d="M9 13v-3h3M25 10h3v3M28 23v3h-3M12 26H9v-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
 <path d="M13.5 18.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="44" y="15" font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="10" fill="#9AA4B2">앵커샷 AnchorShot</text>

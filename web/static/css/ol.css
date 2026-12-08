@@ -3,13 +3,13 @@
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 
 :root {
-  --ink: #141B24; --ink-2: #1E2733; --ink-3: #2A3542;
-  --paper: #F5F6F8; --white: #FFFFFF; --line: #E3E6EA; --line-2: #D3D8DE;
-  --text: #141B24; --sub: #5A6574; --mute: #8A94A2;
-  --green: #0F8A5F; --green-bg: #E4F4EC; --green-ink: #0A6646;
-  --amber: #B26A00; --amber-bg: #FFF1DC; --amber-ink: #8A5200;
-  --red: #C53340; --red-bg: #FDE8EA; --red-ink: #9E2430;
-  --gray-bg: #EEF0F3;
+  --ink: #23221F; --ink-2: #2E2C28; --ink-3: #3B3934;
+  --paper: #F4F2EE; --white: #FFFFFF; --line: #E4E0D8; --line-2: #D6D1C8;
+  --text: #23221F; --sub: #5C5952; --mute: #7F7A72;
+  --green: #00574A; --green-bg: #E2EEEA; --green-ink: #00574A;
+  --amber: #B76B00; --amber-bg: #FAEFDC; --amber-ink: #8C5100;
+  --red: #D23B3B; --red-bg: #FBE9E7; --red-ink: #B02E2E;
+  --gray-bg: #EFECE6;
   --r-s: 6px; --r-m: 10px; --r-l: 16px;
   --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, "D2Coding", monospace;
@@ -62,7 +62,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .btn-green:not(:disabled):hover { background: var(--green-ink); }
 .btn-ghost { background: var(--white); border-color: var(--line-2); color: var(--text); }
 .btn-ghost:not(:disabled):hover { border-color: var(--ink); }
-.btn-danger { background: var(--white); border-color: #EDB9BF; color: var(--red-ink); }
+.btn-danger { background: var(--white); border-color: #F0BDB8; color: var(--red-ink); }
 .btn-danger:not(:disabled):hover { background: var(--red-bg); }
 .btn-lg { padding: 15px 22px; font-size: 16px; border-radius: 12px; }
 .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
@@ -97,7 +97,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   padding: 11px 13px; font-size: 15px; line-height: 1.5;
 }
 textarea.input { resize: vertical; min-height: 84px; }
-.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20,27,36,.08); }
+.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(35,34,31,.08); }
 .switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
 .switch input { appearance: none; width: 42px; height: 24px; border-radius: 999px; background: var(--line-2); position: relative; flex: none; cursor: pointer; transition: background .15s; margin: 1px 0 0; }
 .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
@@ -110,9 +110,9 @@ textarea.input { resize: vertical; min-height: 84px; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ── modal ── */
-.modal-back { position: fixed; inset: 0; background: rgba(20,27,36,.48); display: none; place-items: center; z-index: 50; padding: 16px; }
+.modal-back { position: fixed; inset: 0; background: rgba(35,34,31,.48); display: none; place-items: center; z-index: 50; padding: 16px; }
 .modal-back.open { display: grid; }
-.modal { background: var(--white); border-radius: var(--r-l); width: min(520px, 100%); padding: 26px; box-shadow: 0 24px 60px rgba(20,27,36,.25); }
+.modal { background: var(--white); border-radius: var(--r-l); width: min(520px, 100%); padding: 26px; box-shadow: 0 24px 60px rgba(35,34,31,.25); }
 .modal h3 { font-size: 19px; margin-bottom: 6px; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 // 앵커샷 shared helpers
 const OL = (() => {
-  const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0F8A5F"/>
+  const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#00574A"/>
     <path d="M8 12V8h4M20 8h4v4M24 20v4h-4M12 24H8v-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M11.5 16.5l3.2 3.2 6.3-6.9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const ICON = {
