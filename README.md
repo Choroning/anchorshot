@@ -123,6 +123,8 @@ anchorshot
 ├── Dockerfile          Container image definition
 ├── requirements.txt    Python dependencies
 ├── run_local.py        Local server launcher for the development machine
+├── LICENSE             Documentation license (CC BY-NC-SA 4.0)
+├── LICENSE-CODE        Code license (PolyForm Noncommercial 1.0.0)
 ├── README.ko.md
 └── README.md
 ```
@@ -130,4 +132,4 @@ anchorshot
 <br><a name="license"></a>
 ## 🤝 License
 
-No license has been chosen for this repository yet; all rights to the code and documents remain with Team 21, A를 가져가 (심병수, 박철원).
+The documents in this repository (the READMEs and the documents in `docs/`) are licensed under [CC BY-NC-SA 4.0](LICENSE), and the code under [PolyForm Noncommercial 1.0.0](LICENSE-CODE). The news photos and Wikimedia Commons photos in `web/static/img/` and in the README screenshot, whose sources are given on the landing page and in `web/static/credits.html`, and the C2PA trust lists in the `trust/` folders belong to their original authors and are not covered by these licenses.
